@@ -1,0 +1,5 @@
+# pack-refs with: peeled fully-peeled sorted 
+da631a04bf92e15d301d244624e6a7e1666c9794 refs/remotes/origin/4.x
+34a6c7cc6181ff63d920f1fc27854dae1bc49d8a refs/remotes/origin/fix-ci
+d1784c8d6c0c724105b3dd3abb9449297f2e5f0b refs/remotes/origin/main
+c1d7acd6af4bda5c4f0f01e5e5113fb851c83174 refs/tags/v2
