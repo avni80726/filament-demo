@@ -20,12 +20,12 @@ class EditProduct extends EditRecord
     // }
 
 
-protected function getSaveFormAction(): Action
-{
-    return Action::make('save')
-        ->label('Save')
-        //->disabled(fn () => ! Gate::allows('update', $this->record))
-        ->action('save');
-}
+    protected function getSaveFormAction(): Action
+    {
+        return Action::make('save')
+            ->label('Save')
+            ->disabled( !auth()->user()->can('update_product'))
+            ->action('save');
+    }
 
 }

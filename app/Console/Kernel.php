@@ -4,7 +4,8 @@ namespace App\Console;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
-
+use App\Jobs\UpdateOrderCountJob;
+use App\Jobs\FindInactiveCustomersJob;
 class Kernel extends ConsoleKernel
 {
     /**
@@ -12,10 +13,13 @@ class Kernel extends ConsoleKernel
      *
      * @return void
      */
-    protected function schedule(Schedule $schedule)
+    protected function schedule(Schedule $schedule): void
     {
-        //
+        $schedule->job(new UpdateOrderCountJob)->everyMinute();
+        $schedule->job(new FindInactiveCustomersJob)->everyMinute();
     }
+
+   
 
     /**
      * Register the commands for the application.

@@ -37,10 +37,10 @@ class ProductPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, Product $product): bool
-    {
-        return $user->can('update_product');
-    }
+    // public function update(User $user, Product $product): bool
+    // {
+    //     return $user->can('update_product');
+    // }
 
     /**
      * Determine whether the user can delete the model.

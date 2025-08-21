@@ -61,4 +61,11 @@ class Product extends Model implements HasMedia
     {
         return $this->hasMany(ProductReview::class);
     }
+
+    protected static function booted()
+    {
+        static::created(function ($product) {
+            \App\Jobs\UpdateOrderCountJob::dispatch($product->id);
+        });
+    }
 }

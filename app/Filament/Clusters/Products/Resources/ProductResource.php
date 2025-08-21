@@ -12,6 +12,7 @@ use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
+//use Filament\Tables\Columns\SpatieMediaLibraryFileColumn;
 use Filament\Tables\Filters\QueryBuilder;
 use Filament\Tables\Filters\QueryBuilder\Constraints\BooleanConstraint;
 use Filament\Tables\Filters\QueryBuilder\Constraints\DateConstraint;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Auth;
 use Illuminate\Support\Facades\Gate;
+
 
 class ProductResource extends Resource
 {
@@ -49,6 +51,7 @@ class ProductResource extends Resource
 
     public static function form(Form $form): Form
     {
+        $canEdit = auth()->user()->can('update_product');
         return $form
             ->schema([
                 Forms\Components\Group::make()
@@ -59,7 +62,7 @@ class ProductResource extends Resource
                                     ->required()
                                     ->maxLength(255)
                                     ->live(onBlur: true)
-                                     ->disabled(fn () => !Gate::check('update', auth()->user()))
+                                    ->disabled(!$canEdit)
                                     ->afterStateUpdated(function (string $operation, $state, Forms\Set $set) {
                                         if ($operation !== 'create') {
                                             return;
@@ -69,21 +72,23 @@ class ProductResource extends Resource
                                     }),
 
                                 Forms\Components\TextInput::make('slug')
-                                    ->disabled()
+                                    ->disabled(!$canEdit)
                                     ->dehydrated()
                                     ->required()
                                     ->maxLength(255)
                                     ->unique(Product::class, 'slug', ignoreRecord: true),
 
                                 Forms\Components\MarkdownEditor::make('description')
+                                    ->disabled(!$canEdit)   
                                     ->columnSpan('full'),
                             ])
                             ->columns(2),
 
                         Forms\Components\Section::make('Images')
                             ->schema([
-                                SpatieMediaLibraryFileUpload::make('media')
+                                SpatieMediaLibraryFileUpload::make('product-images')
                                     ->collection('product-images')
+                                    ->disabled(!$canEdit)
                                     ->multiple()
                                     ->maxFiles(5)
                                     ->hiddenLabel(),
@@ -94,18 +99,21 @@ class ProductResource extends Resource
                             ->schema([
                                 Forms\Components\TextInput::make('price')
                                     ->numeric()
+                                    ->disabled(!$canEdit)
                                     ->rules(['regex:/^\d{1,6}(\.\d{0,2})?$/'])
                                     ->required(),
 
                                 Forms\Components\TextInput::make('old_price')
                                     ->label('Compare at price')
                                     ->numeric()
+                                    ->disabled(!$canEdit)
                                     ->rules(['regex:/^\d{1,6}(\.\d{0,2})?$/'])
                                     ->required(),
 
                                 Forms\Components\TextInput::make('cost')
                                     ->label('Cost per item')
                                     ->helperText('Customers won\'t see this price.')
+                                    ->disabled(!$canEdit)
                                     ->numeric()
                                     ->rules(['regex:/^\d{1,6}(\.\d{0,2})?$/'])
                                     ->required(),
@@ -116,12 +124,14 @@ class ProductResource extends Resource
                                 Forms\Components\TextInput::make('sku')
                                     ->label('SKU (Stock Keeping Unit)')
                                     ->unique(Product::class, 'sku', ignoreRecord: true)
+                                    ->disabled(!$canEdit)
                                     ->maxLength(255)
                                     ->required(),
 
                                 Forms\Components\TextInput::make('barcode')
                                     ->label('Barcode (ISBN, UPC, GTIN, etc.)')
                                     ->unique(Product::class, 'barcode', ignoreRecord: true)
+                                    ->disabled(!$canEdit)
                                     ->maxLength(255)
                                     ->required(),
 
@@ -129,11 +139,13 @@ class ProductResource extends Resource
                                     ->label('Quantity')
                                     ->numeric()
                                     ->rules(['integer', 'min:0'])
+                                    ->disabled(!$canEdit)
                                     ->required(),
 
                                 Forms\Components\TextInput::make('security_stock')
                                     ->helperText('The safety stock is the limit stock for your products which alerts you if the product stock will soon be out of stock.')
                                     ->numeric()
+                                    ->disabled(!$canEdit)
                                     ->rules(['integer', 'min:0'])
                                     ->required(),
                             ])
@@ -142,9 +154,11 @@ class ProductResource extends Resource
                         Forms\Components\Section::make('Shipping')
                             ->schema([
                                 Forms\Components\Checkbox::make('backorder')
-                                    ->label('This product can be returned'),
+                                    ->label('This product can be returned')
+                                    ->disabled(!$canEdit),
 
                                 Forms\Components\Checkbox::make('requires_shipping')
+                                    ->disabled(!$canEdit)
                                     ->label('This product will be shipped'),
                             ])
                             ->columns(2),
@@ -158,9 +172,11 @@ class ProductResource extends Resource
                                 Forms\Components\Toggle::make('is_visible')
                                     ->label('Visible')
                                     ->helperText('This product will be hidden from all sales channels.')
+                                    ->disabled(!$canEdit)
                                     ->default(true),
 
                                 Forms\Components\DatePicker::make('published_at')
+                                    ->disabled(!$canEdit)
                                     ->label('Availability')
                                     ->default(now())
                                     ->required(),
@@ -170,13 +186,36 @@ class ProductResource extends Resource
                             ->schema([
                                 Forms\Components\Select::make('shop_brand_id')
                                     ->relationship('brand', 'name')
+                                    ->disabled(!$canEdit)
                                     ->searchable()
                                     ->hiddenOn(ProductsRelationManager::class),
 
                                 Forms\Components\Select::make('categories')
+                                    ->disabled(!$canEdit)
                                     ->relationship('categories', 'name')
                                     ->multiple()
                                     ->required(),
+
+                                SpatieMediaLibraryFileUpload::make('product-images')
+                                    ->collection('product-images')   
+                                    ->image()                        
+                                    ->multiple()                     
+                                    ->maxFiles(5)                    
+                                    ->required(),
+
+                                SpatieMediaLibraryFileUpload::make('product-documents')
+                                    ->collection('product-documents')
+                                    ->multiple()
+                                    ->preserveFilenames()
+                                    ->downloadable()
+                                    ->acceptedFileTypes([
+                                        'application/pdf',
+                                        'application/msword',
+                                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                        'application/vnd.ms-excel',
+                                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                    ])
+                                    ->maxSize(5120),
                             ]),
                     ])
                     ->columnSpan(['lg' => 1]),
@@ -198,7 +237,8 @@ class ProductResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label('Name')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->label('Documents'),
 
                      Tables\Columns\TextColumn::make('category.name')
                     ->label('Category')
@@ -231,6 +271,16 @@ class ProductResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->toggleable(),
+
+                Tables\Columns\TextColumn::make('order_count')
+                    ->label('Order Count')
+                    ->sortable()
+                    ->badge()
+                    ->color(fn (int $state): string => match (true) {
+                        $state === 0 => 'gray',
+                        $state < 5 => 'warning',
+                        default => 'success',
+            }),
 
                 Tables\Columns\TextColumn::make('security_stock')
                     ->searchable()
@@ -278,6 +328,7 @@ class ProductResource extends Resource
             ], layout: Tables\Enums\FiltersLayout::AboveContentCollapsible)
             ->deferFilters()
             ->actions([
+                Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
             ])
             ->groupedBulkActions([
@@ -288,6 +339,8 @@ class ProductResource extends Resource
                             ->warning()
                             ->send();
                     }),
+
+                    
             ]);
     }
 
